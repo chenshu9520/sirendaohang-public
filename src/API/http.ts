@@ -293,7 +293,7 @@ export class NavigationAPI {
 
     // 创建 HMAC-SHA256 签名
     // 密钥来自 AUTH_SECRET（未配置时回退到 AUTH_PASSWORD）
-    const signature = await this.signTokenData(encodedHeader + '.' + encodedPayload)
+    const signature = (await this.signTokenData(encodedHeader + '.' + encodedPayload))
       .replace(/\+/g, '-')
       .replace(/\//g, '_')
       .replace(/=+$/, '');
