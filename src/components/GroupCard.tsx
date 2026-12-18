@@ -51,6 +51,7 @@ interface GroupCardProps {
   onUpdateGroup?: (group: Group) => void; // 更新分组的回调函数
   onDeleteGroup?: (groupId: number) => void; // 删除分组的回调函数
   configs?: Record<string, string>; // 传入配置
+  readOnly?: boolean; // 未登录只读：隐藏所有编辑入口
 }
 
 const GroupCard: React.FC<GroupCardProps> = ({
@@ -64,7 +65,7 @@ const GroupCard: React.FC<GroupCardProps> = ({
   onAddSite,
   onUpdateGroup,
   onDeleteGroup,
-  configs,
+  configs, readOnly,
 }) => {
   // 添加本地状态来管理站点排序
   const [sites, setSites] = useState<Site[]>(group.sites);
@@ -149,8 +150,19 @@ const GroupCard: React.FC<GroupCardProps> = ({
     }
   };
 
+  // 未登录只读时退出排序模式并关闭编辑弹窗
+  useEffect(() => {
+    if (readOnly) {
+      setSortMode('None');
+      setEditDialogOpen(false);
+      if (onSortModeChange) {
+        onSortModeChange('None', null);
+      }
+    }
+  }, [readOnly]);
+
   // 判断是否为当前正在编辑的分组
-  const isCurrentEditingGroup = sortMode === 'SiteSort' && currentSortingGroupId === group.id;
+  const isCurrentEditingGroup = !readOnly && sortMode === 'SiteSort' && currentSortingGroupId === group.id;
 
   // 渲染站点卡片区域
   const renderSites = () => {
@@ -158,7 +170,7 @@ const GroupCard: React.FC<GroupCardProps> = ({
     const sitesToRender = isCurrentEditingGroup ? sites : group.sites;
 
     // 如果当前不是正在编辑的分组且处于站点排序模式，不显示站点
-    if (!isCurrentEditingGroup && sortMode === 'SiteSort') {
+    if (!readOnly && !isCurrentEditingGroup && sortMode === 'SiteSort') {
       return null;
     }
 
@@ -201,7 +213,7 @@ const GroupCard: React.FC<GroupCardProps> = ({
                       site={site}
                       onUpdate={onUpdate}
                       onDelete={onDelete}
-                      isEditMode={true}
+                      isEditMode={!readOnly} readOnly={readOnly}
                       index={idx}
                       iconApi={configs?.['site.iconApi']} // 传入iconApi配置
                     />
@@ -242,7 +254,7 @@ const GroupCard: React.FC<GroupCardProps> = ({
               site={site}
               onUpdate={onUpdate}
               onDelete={onDelete}
-              isEditMode={false}
+              isEditMode={false} readOnly={readOnly}
               iconApi={configs?.['site.iconApi']} // 传入iconApi配置
             />
           </Box>
@@ -350,7 +362,7 @@ const GroupCard: React.FC<GroupCardProps> = ({
             justifyContent: { xs: 'flex-start', sm: 'flex-end' },
           }}
         >
-          {isCurrentEditingGroup ? (
+          {isCurrentEditingGroup && !readOnly ? (
             <Button
               variant='contained'
               color='primary'
@@ -365,7 +377,7 @@ const GroupCard: React.FC<GroupCardProps> = ({
               保存顺序
             </Button>
           ) : (
-            sortMode === 'None' && (
+            !readOnly && sortMode === 'None' && (
               <>
                 {onAddSite && (
                   <Button
@@ -396,7 +408,7 @@ const GroupCard: React.FC<GroupCardProps> = ({
                   排序
                 </Button>
 
-                {onUpdateGroup && onDeleteGroup && (
+                {!readOnly && onUpdateGroup && onDeleteGroup && (
                   <Tooltip title='编辑分组'>
                     <IconButton
                       color='primary'
@@ -420,7 +432,7 @@ const GroupCard: React.FC<GroupCardProps> = ({
       </Collapse>
 
       {/* 编辑分组弹窗 */}
-      {onUpdateGroup && onDeleteGroup && (
+      {!readOnly && onUpdateGroup && onDeleteGroup && (
         <EditGroupDialog
           open={editDialogOpen}
           group={group}
