@@ -150,14 +150,10 @@ const GroupCard: React.FC<GroupCardProps> = ({
     }
   };
 
-  // 未登录只读时退出排序模式并关闭编辑弹窗
+  // 未登录只读时关闭编辑弹窗（排序模式由 App 统一重置）
   useEffect(() => {
     if (readOnly) {
-      setSortMode('None');
       setEditDialogOpen(false);
-      if (onSortModeChange) {
-        onSortModeChange('None', null);
-      }
     }
   }, [readOnly]);
 
