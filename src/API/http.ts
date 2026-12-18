@@ -115,7 +115,7 @@ export class NavigationAPI {
     this.authEnabled = env.AUTH_ENABLED === 'true';
     this.username = env.AUTH_USERNAME || '';
     this.password = env.AUTH_PASSWORD || '';
-    this.secret = env.AUTH_SECRET || 'DefaultSecretKey';
+    this.secret = env.AUTH_SECRET || env.AUTH_PASSWORD || '';
   }
 
   // 初始化数据库表
@@ -186,6 +186,42 @@ export class NavigationAPI {
     };
   }
 
+  private base64UrlEncode(bytes: Uint8Array): string {
+    let binary = '';
+    bytes.forEach((byte) => {
+      binary += String.fromCharCode(byte);
+    });
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  private decodeBase64Url(value: string): string {
+    const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+    return atob(normalized + '='.repeat((4 - (normalized.length % 4)) % 4));
+  }
+
+  private async signTokenData(data: string): Promise<string> {
+    if (!this.secret) {
+      throw new Error('AUTH_SECRET 未配置');
+    }
+    const key = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(this.secret),
+      { name: 'HMAC', hash: 'SHA-256' },
+      false,
+      ['sign']
+    );
+    const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(data));
+    return this.base64UrlEncode(new Uint8Array(signature));
+  }
+
+  private constantTimeEqual(a: string, b: string): boolean {
+    if (a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) {
+      diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    }
+    return diff === 0;
+  }
   // 验证令牌有效性
   async verifyToken(token: string): Promise<{ valid: boolean; payload?: Record<string, unknown> }> {
     if (!this.authEnabled) {
@@ -200,15 +236,26 @@ export class NavigationAPI {
       }
 
       // 解码payload
-      const decodedPayload = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/')));
+      const decodedPayload = JSON.parse(this.decodeBase64Url(payload));
 
       // 验证过期时间
       if (decodedPayload.exp && decodedPayload.exp < Math.floor(Date.now() / 1000)) {
         throw new Error('Token已过期');
       }
 
-      // 注意：这个简化版本没有验证签名，仅用于开发/测试
-      // 在生产环境中，应该使用crypto.subtle.verify来验证签名
+      // 真验 HMAC-SHA256 签名：伪造或篡改的令牌一律拒绝
+      if (token.split('.').length !== 3) {
+        throw new Error('无效的Token格式');
+      }
+      const decodedHeader = JSON.parse(this.decodeBase64Url(header));
+      if (decodedHeader.alg !== 'HS256') {
+        throw new Error('无效的Token算法');
+      }
+      const expectedSignature = await this.signTokenData(header + '.' + payload);
+      if (!this.constantTimeEqual(expectedSignature, signature)) {
+        throw new Error('Token签名无效');
+      }
+      // 签名验证通过后才返回有效
 
       return { valid: true, payload: decodedPayload };
     } catch (error) {
@@ -244,9 +291,9 @@ export class NavigationAPI {
       .replace(/\//g, '_')
       .replace(/=+$/, '');
 
-    // 创建签名（简化版，仅用于开发/测试）
-    // 在生产环境中，应该使用crypto.subtle.sign生成签名
-    const signature = btoa(this.secret + encodedHeader + encodedPayload)
+    // 创建 HMAC-SHA256 签名
+    // 密钥来自 AUTH_SECRET（未配置时回退到 AUTH_PASSWORD）
+    const signature = await this.signTokenData(encodedHeader + '.' + encodedPayload)
       .replace(/\+/g, '-')
       .replace(/\//g, '_')
       .replace(/=+$/, '');
