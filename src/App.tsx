@@ -293,13 +293,13 @@ function App() {
   };
 
   // 登出功能
-  const handleLogout = () => {
+  const handleLogout = async () => {
     api.logout();
     setIsAuthenticated(false);
     setIsAuthRequired(true); await fetchData(); await fetchConfigs();
 
     // 清空数据
-    setGroups([]);
+    await fetchData();
     handleMenuClose();
 
     // 显示提示信息
