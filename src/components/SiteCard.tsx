@@ -23,6 +23,7 @@ interface SiteCardProps {
   onUpdate: (updatedSite: Site) => void;
   onDelete: (siteId: number) => void;
   isEditMode?: boolean;
+  readOnly?: boolean; // 未登录只读：隐藏网站设置入口
   index?: number;
   iconApi?: string; // 添加iconApi属性
 }
@@ -32,7 +33,7 @@ const SiteCard = memo(function SiteCard({
   site,
   onUpdate,
   onDelete,
-  isEditMode = false,
+  isEditMode = false, readOnly = false,
   index = 0,
   iconApi, // 添加iconApi参数
 }: SiteCardProps) {
@@ -300,7 +301,8 @@ const SiteCard = memo(function SiteCard({
                 {site.description || '暂无描述'}
               </Typography>
 
-              {/* 设置按钮 */}
+              {/* 设置按钮：未登录只读时隐藏 */}
+        {!readOnly && (
               <IconButton
                 size='small'
                 sx={{
@@ -321,7 +323,8 @@ const SiteCard = memo(function SiteCard({
                 aria-label='网站设置'
               >
                 <SettingsIcon fontSize='small' />
-              </IconButton>
+        </IconButton>
+        )}
             </CardContent>
           </CardActionArea>
         )}
@@ -336,7 +339,7 @@ const SiteCard = memo(function SiteCard({
           {cardContent}
         </div>
 
-        {showSettings && (
+        {!readOnly && showSettings && (
           <SiteSettingsModal
             site={site}
             onUpdate={onUpdate}
@@ -353,7 +356,7 @@ const SiteCard = memo(function SiteCard({
     <>
       {cardContent}
 
-      {showSettings && (
+      {!readOnly && showSettings && (
         <SiteSettingsModal
           site={site}
           onUpdate={onUpdate}
