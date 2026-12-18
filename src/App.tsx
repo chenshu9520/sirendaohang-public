@@ -147,7 +147,7 @@ function App() {
   // 新增认证状态
   const [isAuthChecking, setIsAuthChecking] = useState(true);
   const [isAuthRequired, setIsAuthRequired] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false); const [showLogin, setShowLogin] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loginLoading, setLoginLoading] = useState(false);
 
@@ -237,10 +237,10 @@ function App() {
 
         // 直接更新状态，确保先设置认证状态再结束检查
         setIsAuthenticated(false);
-        setIsAuthRequired(true);
+        setIsAuthRequired(true); await fetchData(); await fetchConfigs();
       } else {
         // 直接更新认证状态
-        setIsAuthenticated(true);
+        setIsAuthenticated(true); setShowLogin(false);
         setIsAuthRequired(false);
 
         // 如果已经登录或不需要认证，继续加载数据
@@ -254,7 +254,7 @@ function App() {
       if (error instanceof Error && error.message.includes('认证')) {
         console.log('检测到认证错误，设置需要登录状态');
         setIsAuthenticated(false);
-        setIsAuthRequired(true);
+        setIsAuthRequired(true); await fetchData(); await fetchConfigs();
       }
     } finally {
       console.log('认证检查完成');
@@ -273,7 +273,7 @@ function App() {
 
       if (success) {
         // 登录成功
-        setIsAuthenticated(true);
+        setIsAuthenticated(true); setShowLogin(false);
         setIsAuthRequired(false);
         // 加载数据
         await fetchData();
@@ -296,7 +296,7 @@ function App() {
   const handleLogout = () => {
     api.logout();
     setIsAuthenticated(false);
-    setIsAuthRequired(true);
+    setIsAuthRequired(true); await fetchData(); await fetchConfigs();
 
     // 清空数据
     setGroups([]);
@@ -422,7 +422,7 @@ function App() {
 
       // 如果因为认证问题导致加载失败，处理认证状态
       if (error instanceof Error && error.message.includes('认证')) {
-        setIsAuthRequired(true);
+        setIsAuthRequired(true); await fetchData(); await fetchConfigs();
         setIsAuthenticated(false);
       }
     } finally {
@@ -848,7 +848,7 @@ function App() {
   }
 
   // 如果需要认证但未认证，显示登录界面
-  if (isAuthRequired && !isAuthenticated) {
+  if (isAuthRequired && !isAuthenticated && showLogin) {
     return (
       <ThemeProvider theme={theme}>
         <CssBaseline />
@@ -1049,7 +1049,7 @@ function App() {
                     variant='contained'
                     color='primary'
                     startIcon={<AddIcon />}
-                    onClick={handleOpenAddGroup}
+                    onClick={handleOpenAddGroup} style={!isAuthenticated ? { display: 'none' } : undefined}
                     size='small'
                     sx={{
                       minWidth: 'auto',
@@ -1063,7 +1063,7 @@ function App() {
                     variant='outlined'
                     color='primary'
                     startIcon={<MenuIcon />}
-                    onClick={handleMenuOpen}
+                    onClick={handleMenuOpen} style={!isAuthenticated ? { display: 'none' } : undefined}
                     aria-controls={openMenu ? 'navigation-menu' : undefined}
                     aria-haspopup='true'
                     aria-expanded={openMenu ? 'true' : undefined}
@@ -1123,7 +1123,7 @@ function App() {
                   </Menu>
                 </>
               )}
-              <ThemeToggle darkMode={darkMode} onToggle={toggleTheme} />
+              {!isAuthenticated && (<Button variant='contained' color='primary' size='small' onClick={() => setShowLogin(true)}>登录</Button>)}<ThemeToggle darkMode={darkMode} onToggle={toggleTheme} />
             </Stack>
           </Box>
 
