@@ -215,6 +215,18 @@ function App() {
     setMenuAnchorEl(null);
   };
 
+  // 未登录只读：退出排序模式并关闭所有编辑弹窗
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setSortMode(SortMode.None);
+      setOpenAddGroup(false);
+      setOpenAddSite(false);
+      setOpenConfig(false);
+      setOpenImport(false);
+      setMenuAnchorEl(null);
+    }
+  }, [isAuthenticated]);
+
   // 检查认证状态
   const checkAuthStatus = async () => {
     try {
@@ -269,9 +281,9 @@ function App() {
       setLoginError(null);
 
       // 调用登录接口
-      const success = await api.login(username, password, rememberMe);
+      const result = await api.login(username, password, rememberMe);
 
-      if (success) {
+      if (result.success) {
         // 登录成功
         setIsAuthenticated(true); setShowLogin(false);
         setIsAuthRequired(false);
@@ -1012,7 +1024,7 @@ function App() {
               flexWrap='wrap'
               sx={{ gap: { xs: 1, sm: 2 }, py: { xs: 1, sm: 0 } }}
             >
-              {sortMode !== SortMode.None ? (
+              {isAuthenticated && sortMode !== SortMode.None ? (
                 <>
                   {sortMode === SortMode.GroupSort && (
                     <Button
@@ -1043,7 +1055,7 @@ function App() {
                     取消编辑
                   </Button>
                 </>
-              ) : (
+              ) : isAuthenticated ? (
                 <>
                   <Button
                     variant='contained'
@@ -1121,8 +1133,8 @@ function App() {
                       </>
                     )}
                   </Menu>
-                </>
-              )}
+                  </>
+                ) : null}
               {!isAuthenticated && (<Button variant='contained' color='primary' size='small' onClick={() => setShowLogin(true)}>登录</Button>)}<ThemeToggle darkMode={darkMode} onToggle={toggleTheme} />
             </Stack>
           </Box>
@@ -1147,7 +1159,7 @@ function App() {
                 minHeight: '100px',
               }}
             >
-              {sortMode === SortMode.GroupSort ? (
+              {isAuthenticated && sortMode === SortMode.GroupSort ? (
                 <DndContext
                   sensors={sensors}
                   collisionDetection={closestCenter}
@@ -1186,7 +1198,7 @@ function App() {
                       onAddSite={handleOpenAddSite}
                       onUpdateGroup={handleGroupUpdate}
                       onDeleteGroup={handleGroupDelete}
-                      configs={configs}
+                      configs={configs} readOnly={!isAuthenticated}
                     />
                   ))}
                 </Stack>
@@ -1196,7 +1208,7 @@ function App() {
 
           {/* 新增分组对话框 */}
           <Dialog
-            open={openAddGroup}
+            open={isAuthenticated && openAddGroup}
             onClose={handleCloseAddGroup}
             maxWidth='md'
             fullWidth
@@ -1250,7 +1262,7 @@ function App() {
 
           {/* 新增站点对话框 */}
           <Dialog
-            open={openAddSite}
+            open={isAuthenticated && openAddSite}
             onClose={handleCloseAddSite}
             maxWidth='md'
             fullWidth
@@ -1393,7 +1405,7 @@ function App() {
 
           {/* 网站配置对话框 */}
           <Dialog
-            open={openConfig}
+            open={isAuthenticated && openConfig}
             onClose={handleCloseConfig}
             maxWidth='sm'
             fullWidth
@@ -1539,7 +1551,7 @@ function App() {
 
           {/* 导入数据对话框 */}
           <Dialog
-            open={openImport}
+            open={isAuthenticated && openImport}
             onClose={handleCloseImport}
             maxWidth='sm'
             fullWidth
