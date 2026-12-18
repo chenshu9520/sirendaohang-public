@@ -48,7 +48,7 @@ export default {
                 }
 
                 // 验证中间件 - 除登录接口和初始化接口外，所有请求都需要验证
-                if (api.isAuthEnabled()) {
+                const isPublicRead = method === "GET" && (path === "groups" || path.startsWith("groups/") || path === "sites" || path.startsWith("sites/") || path === "configs" || path.startsWith("configs/")); if (api.isAuthEnabled() && !isPublicRead) {                     if (api.isAuthEnabled() && !isPublicRead) {
                     // 检查Authorization头部
                     const authHeader = request.headers.get("Authorization");
 
